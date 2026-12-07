@@ -1,0 +1,20 @@
+# Copier ce fichier en config.properties (local, ignore par Git) et adapter les valeurs.
+
+# ===== Base de donnees principale =====
+db.url=jdbc:postgresql://localhost:5432/gestion_fermes
+db.user=postgres
+db.password=CHANGER_CE_MOT_DE_PASSE
+
+# ===== Agent IA : OpenRouter =====
+ai.openrouter.api-key=YOUR_OPENROUTER_API_KEY
+ai.openrouter.base-url=https://openrouter.ai/api/v1
+ai.openrouter.model=baidu/ernie-5.5-flash-preview:free
+ai.openrouter.timeout-seconds=60
+ai.openrouter.max-tokens=1024
+ai.max-tool-iterations=5
+
+# ===== Agent IA : utilisateur PostgreSQL en lecture seule =====
+# (cree par database/ai-readonly-permissions.sql)
+db.readonly.url=jdbc:postgresql://localhost:5432/gestion_fermes
+db.readonly.user=ferme_ai_ro
+db.readonly.password=CHANGER_CE_MOT_DE_PASSE (jamel)
