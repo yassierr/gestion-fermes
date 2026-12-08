@@ -20,6 +20,7 @@ import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import ma.ferme.config.AIConfig;
 import ma.ferme.model.Utilisateur;
@@ -34,6 +35,7 @@ import ma.ferme.service.ai.FarmAIUsageManager;
 import ma.ferme.service.ai.provider.AIProvider;
 import ma.ferme.service.ai.provider.AIProviderException;
 import ma.ferme.service.ai.provider.AIProviderFactory;
+import ma.ferme.util.ChatMarkdown;
 
 /**
  * Contrôleur de l'assistant IA « FarmAI » de l'administrateur : une interface de chat.
@@ -213,24 +215,34 @@ public class FarmAIController {
 
     private void ajouterBulle(String texte, Auteur auteur) {
         boolean utilisateur = auteur == Auteur.UTILISATEUR;
+        // Seules les réponses de l'assistant sont rendues en Markdown (tableaux, gras, listes).
         ajouterLigne(texte, utilisateur ? "ai-bubble-user" : "ai-bubble-assistant",
-                utilisateur ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT, utilisateur ? null : "FarmAI");
+                utilisateur ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT, utilisateur ? null : "FarmAI", !utilisateur);
     }
 
     private void ajouterBulleErreur(String texte) {
-        ajouterLigne(texte, "ai-bubble-error", Pos.CENTER_LEFT, "FarmAI");
+        ajouterLigne(texte, "ai-bubble-error", Pos.CENTER_LEFT, "FarmAI", false);
     }
 
     private void ajouterBulleSysteme(String texte) {
-        ajouterLigne(texte, "ai-bubble-system", Pos.CENTER, null);
+        ajouterLigne(texte, "ai-bubble-system", Pos.CENTER, null, false);
     }
 
-    private void ajouterLigne(String texte, String styleBulle, Pos alignement, String nomAuteur) {
-        Label contenu = new Label(texte);
-        contenu.setWrapText(true);
+    private void ajouterLigne(String texte, String styleBulle, Pos alignement, String nomAuteur, boolean markdown) {
+        Region contenu;
+        if (markdown) {
+            contenu = ChatMarkdown.render(texte);
+        } else {
+            Label label = new Label(texte);
+            label.setWrapText(true);
+            contenu = label;
+        }
         contenu.getStyleClass().addAll("ai-bubble", styleBulle);
         contenu.maxWidthProperty().bind(messagesScroll.widthProperty().multiply(BUBBLE_WIDTH_RATIO));
-        contenu.setContextMenu(menuCopier(texte));
+        // « Copier » copie le texte d'origine (avec le Markdown), pratique pour coller un tableau ailleurs.
+        ContextMenu menu = menuCopier(texte);
+        Region cible = contenu;
+        contenu.setOnContextMenuRequested(e -> menu.show(cible, e.getScreenX(), e.getScreenY()));
 
         VBox colonne = new VBox(3);
         colonne.setAlignment(alignement);
