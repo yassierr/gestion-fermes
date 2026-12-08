@@ -30,6 +30,7 @@ public class AdminMainController {
     private static final String UTILISATEURS_VIEW = "/view/admin/utilisateurs.fxml";
     private static final String FERMES_VIEW = "/view/admin/fermes.fxml";
     private static final String CLIENTS_LIVRAISONS_VIEW = "/view/admin/clients-livraisons.fxml";
+    private static final String FARM_AI_VIEW = "/view/admin/farm-ai.fxml";
     @FXML private StackPane rootContentStack;
     @FXML private Label pageTitle;
 
@@ -41,6 +42,7 @@ public class AdminMainController {
     @FXML private Button navClients; // legacy handler
     @FXML private Button navLivraisons; // legacy handler
     @FXML private Button navBilan;
+    @FXML private Button navFarmAI;
 
     // Global KPI Labels
     @FXML private Label lblTotalRevenue;
@@ -76,6 +78,9 @@ public class AdminMainController {
 
     // Cached reference to the dashboard view node
     private Node dashboardView;
+
+    // Vue de l'assistant IA, gardée en mémoire : changer de menu ne perd pas la conversation en cours.
+    private Node farmAiView;
 
     @FXML
     public void initialize() {
@@ -172,6 +177,27 @@ public class AdminMainController {
         showPlaceholder("Rapports et bilan annuel consolidé.");
     }
 
+    /**
+     * Affiche l'assistant IA FarmAI. La vue est chargée une seule fois : la conversation
+     * (bulles et historique de l'agent) est conservée tant que l'administrateur reste connecté.
+     */
+    @FXML
+    public void showFarmAI() {
+        setActiveNav(navFarmAI);
+        pageTitle.setText("Assistant IA");
+        try {
+            if (farmAiView == null) {
+                farmAiView = SceneNavigator.load(FARM_AI_VIEW);
+            }
+            if (rootContentStack != null) {
+                rootContentStack.getChildren().setAll(farmAiView);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            showPlaceholder("Impossible de charger l'assistant IA : " + e.getMessage());
+        }
+    }
+
     @FXML
     public void changePassword() {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
@@ -196,7 +222,7 @@ public class AdminMainController {
     }
 
     private void setActiveNav(Button activeBtn) {
-        Button[] navs = {navDashboard, navUsers, navFermes, navClientsLivraisons, navBilan};
+        Button[] navs = {navDashboard, navUsers, navFermes, navClientsLivraisons, navBilan, navFarmAI};
         for (Button btn : navs) {
             if (btn != null) {
                 btn.setStyle("-fx-background-color: transparent; -fx-text-fill: #4b5563; -fx-font-size: 13px; -fx-background-radius: 6; -fx-cursor: hand; -fx-padding: 0 12;");
