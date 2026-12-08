@@ -52,11 +52,13 @@ public class FarmAIReadOnlyDao {
                 GROUP BY id_ferme
             ) r ON r.id_ferme = f.id
             LEFT JOIN (
-                SELECT id_ferme, SUM(quantite_kg) AS total_vendu
-                FROM vente
-                GROUP BY id_ferme
+                SELECT lv.id_ferme, SUM(lv.quantite_kg) AS total_vendu
+                FROM ligne_vente lv
+                JOIN vente v ON v.id = lv.id_vente
+                WHERE v.statut <> 'ANNULEE'
+                GROUP BY lv.id_ferme
             ) v ON v.id_ferme = f.id
-            WHERE (? IS NULL OR f.id = ?)
+            WHERE (?::integer IS NULL OR f.id = ?)
             ORDER BY f.nom
             """;
 
@@ -86,15 +88,24 @@ public class FarmAIReadOnlyDao {
         String sql = """
             SELECT f.id AS id_ferme,
                    f.nom AS nom_ferme,
-                   COUNT(v.id) AS nombre_ventes,
-                   COALESCE(SUM(v.montant_total), 0) AS chiffre_affaires_mad,
-                   COALESCE(SUM(CASE WHEN v.statut_paiement <> 'PAYEE' THEN v.montant_total ELSE 0 END), 0) AS creances_mad
+                   COALESCE(v.nombre_ventes, 0) AS nombre_ventes,
+                   COALESCE(v.chiffre_affaires, 0) AS chiffre_affaires_mad,
+                   COALESCE(v.creances, 0) AS creances_mad
             FROM ferme f
-            LEFT JOIN vente v ON v.id_ferme = f.id
-                AND (? IS NULL OR v.date_vente >= ?)
-                AND (? IS NULL OR v.date_vente <= ?)
-            WHERE (? IS NULL OR f.id = ?)
-            GROUP BY f.id, f.nom
+            LEFT JOIN (
+                SELECT lv.id_ferme,
+                       COUNT(DISTINCT v.id) AS nombre_ventes,
+                       SUM(lv.quantite_kg * lv.prix_kg) AS chiffre_affaires,
+                       SUM(CASE WHEN v.statut = 'LIVREE'
+                                THEN lv.quantite_kg * lv.prix_kg ELSE 0 END) AS creances
+                FROM ligne_vente lv
+                JOIN vente v ON v.id = lv.id_vente
+                WHERE v.statut <> 'ANNULEE'
+                    AND (?::date IS NULL OR v.date_livraison >= ?::date)
+                    AND (?::date IS NULL OR v.date_livraison <= ?::date)
+                GROUP BY lv.id_ferme
+            ) v ON v.id_ferme = f.id
+            WHERE (?::integer IS NULL OR f.id = ?)
             ORDER BY f.nom
             """;
 
@@ -132,15 +143,22 @@ public class FarmAIReadOnlyDao {
             SELECT f.id AS id_ferme,
                    f.nom AS nom_ferme,
                    COALESCE(r.variete, 'Non spécifiée') AS variete,
-                   COUNT(DISTINCT s.id) AS nombre_serres,
-                   COALESCE(SUM(r.poids_kg), 0) AS poids_total_kg
+                   COALESCE(s.nombre_serres, 0) AS nombre_serres,
+                   COALESCE(r.poids_total_kg, 0) AS poids_total_kg
             FROM ferme f
-            LEFT JOIN serre s ON s.id_ferme = f.id
-            LEFT JOIN recolte r ON r.id_ferme = f.id
-                AND (? IS NULL OR CAST(r.date_recolte AS DATE) >= ?)
-                AND (? IS NULL OR CAST(r.date_recolte AS DATE) <= ?)
-            WHERE (? IS NULL OR f.id = ?)
-            GROUP BY f.id, f.nom, r.variete
+            LEFT JOIN (
+                SELECT id_ferme, variete, SUM(poids_kg) AS poids_total_kg
+                FROM recolte
+                WHERE (?::date IS NULL OR CAST(date_heure AS DATE) >= ?::date)
+                    AND (?::date IS NULL OR CAST(date_heure AS DATE) <= ?::date)
+                GROUP BY id_ferme, variete
+            ) r ON r.id_ferme = f.id
+            LEFT JOIN (
+                SELECT id_ferme, COUNT(*) AS nombre_serres
+                FROM serre
+                GROUP BY id_ferme
+            ) s ON s.id_ferme = f.id
+            WHERE (?::integer IS NULL OR f.id = ?)
             ORDER BY f.nom, poids_total_kg DESC
             """;
 
@@ -183,10 +201,12 @@ public class FarmAIReadOnlyDao {
                    COALESCE(v.revenus, 0) - (COALESCE(d.depenses, 0) + COALESCE(p.salaires, 0)) AS benefice_net_mad
             FROM ferme f
             LEFT JOIN (
-                SELECT id_ferme, SUM(montant_total) AS revenus
-                FROM vente
-                WHERE EXTRACT(YEAR FROM date_vente) = ?
-                GROUP BY id_ferme
+                SELECT lv.id_ferme, SUM(lv.quantite_kg * lv.prix_kg) AS revenus
+                FROM ligne_vente lv
+                JOIN vente v ON v.id = lv.id_vente
+                WHERE v.statut <> 'ANNULEE'
+                    AND EXTRACT(YEAR FROM v.date_livraison) = ?
+                GROUP BY lv.id_ferme
             ) v ON v.id_ferme = f.id
             LEFT JOIN (
                 SELECT id_ferme, SUM(montant) AS depenses
@@ -195,13 +215,12 @@ public class FarmAIReadOnlyDao {
                 GROUP BY id_ferme
             ) d ON d.id_ferme = f.id
             LEFT JOIN (
-                SELECT o.id_ferme, SUM(rp.montant_net) AS salaires
+                SELECT rp.id_ferme, SUM(rp.total) AS salaires
                 FROM recu_paie rp
-                JOIN ouvrier o ON o.id = rp.id_ouvrier
                 WHERE EXTRACT(YEAR FROM rp.date_paiement) = ?
-                GROUP BY o.id_ferme
+                GROUP BY rp.id_ferme
             ) p ON p.id_ferme = f.id
-            WHERE (? IS NULL OR f.id = ?)
+            WHERE (?::integer IS NULL OR f.id = ?)
             ORDER BY f.nom
             """;
 
