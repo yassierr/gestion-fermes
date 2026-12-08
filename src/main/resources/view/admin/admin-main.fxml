@@ -37,6 +37,7 @@
                 <Button fx:id="navFermes" alignment="BASELINE_LEFT" maxWidth="Infinity" onAction="#showFermes" prefHeight="36" style="-fx-background-color: transparent; -fx-text-fill: #4b5563; -fx-font-size: 12px; -fx-background-radius: 6; -fx-cursor: hand; -fx-padding: 0 10;" text="🌱  Fermes" />
                 <Button fx:id="navClientsLivraisons" alignment="BASELINE_LEFT" maxWidth="Infinity" onAction="#showClientsLivraisons" prefHeight="36" style="-fx-background-color: transparent; -fx-text-fill: #4b5563; -fx-font-size: 12px; -fx-background-radius: 6; -fx-cursor: hand; -fx-padding: 0 10;" text="🤝  Clients &amp; Livraisons" />
                 <Button fx:id="navBilan" alignment="BASELINE_LEFT" maxWidth="Infinity" onAction="#showBilan" prefHeight="36" style="-fx-background-color: transparent; -fx-text-fill: #4b5563; -fx-font-size: 12px; -fx-background-radius: 6; -fx-cursor: hand; -fx-padding: 0 10;" text="📈  Bilan annuel" />
+                <Button fx:id="navFarmAI" alignment="BASELINE_LEFT" maxWidth="Infinity" onAction="#showFarmAI" prefHeight="36" style="-fx-background-color: transparent; -fx-text-fill: #4b5563; -fx-font-size: 12px; -fx-background-radius: 6; -fx-cursor: hand; -fx-padding: 0 10;" text="🤖  Assistant IA" />
             </VBox>
 
             <VBox VBox.vgrow="ALWAYS" />
