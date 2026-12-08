@@ -15,7 +15,10 @@ import java.util.Properties;
  * <p>
  * Les valeurs sont lues dans le meme fichier {@code config.properties} que
  * {@link DatabaseConnection} (option {@code -Dferme.config=...} respectee).
- * La cle OpenRouter ne doit jamais etre poussee sur GitHub.
+ * <p>
+ * La cle OpenRouter est lue d'abord dans la variable d'environnement
+ * {@code OPENROUTER_API_KEY}, puis dans {@code ai.openrouter.api-key} du
+ * {@code config.properties} local. Elle ne doit jamais etre poussee sur GitHub.
  *
  * @author Yassir
  * @version 1.0
@@ -23,6 +26,7 @@ import java.util.Properties;
 public final class AIConfig {
 
     private static final String DEFAULT_CONFIG = "config.properties";
+    private static final String API_KEY_ENV = "OPENROUTER_API_KEY";
     private static Properties props;
 
     private AIConfig() {
@@ -30,8 +34,18 @@ public final class AIConfig {
 
     // ---------- OpenRouter ----------
 
-    /** @return la cle API OpenRouter, ou une chaine vide si absente */
+    /**
+     * Retourne la cle API OpenRouter : variable d'environnement
+     * {@code OPENROUTER_API_KEY} en priorite, sinon {@code ai.openrouter.api-key}
+     * du fichier local.
+     *
+     * @return la cle API, ou une chaine vide si absente
+     */
     public static String getApiKey() {
+        String env = System.getenv(API_KEY_ENV);
+        if (env != null && !env.isBlank()) {
+            return env.trim();
+        }
         return get("ai.openrouter.api-key", "");
     }
 
@@ -60,10 +74,9 @@ public final class AIConfig {
         return getInt("ai.max-tool-iterations", 5);
     }
 
-    /** @return {@code true} si une cle API valide est renseignee */
+    /** @return {@code true} si une cle API est renseignee */
     public static boolean isConfigured() {
-        String key = getApiKey();
-        return !key.isEmpty() && !key.contains("METTRE_VOTRE_CLE");
+        return !getApiKey().isEmpty();
     }
 
     // ---------- Base de donnees en lecture seule ----------
