@@ -1,0 +1,258 @@
+/* Écran « Assistant FarmAI » de l'administrateur.
+   Palette alignée sur le reste de l'espace admin : vert #1B5E20 / #166534, fond #F8FAFC, bordures #E5E7EB. */
+
+.ai-page {
+    -fx-background-color: #F8FAFC;
+    -fx-font-family: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+
+.ai-title {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.ai-subtitle {
+    -fx-font-size: 12px;
+    -fx-text-fill: #6B7280;
+}
+
+/* ================= ZONE DE MESSAGES ================= */
+.ai-scroll {
+    -fx-background: white;
+    -fx-background-color: white;
+    -fx-border-color: #E5E7EB;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+}
+
+.ai-scroll > .viewport {
+    -fx-background-color: white;
+}
+
+.ai-messages {
+    -fx-background-color: white;
+}
+
+.ai-row {
+    -fx-alignment: center-left;
+}
+
+/* ================= BULLES ================= */
+.ai-bubble {
+    -fx-font-size: 13px;
+    -fx-padding: 10 14 10 14;
+    -fx-background-radius: 14;
+}
+
+.ai-bubble-user {
+    -fx-background-color: #1B5E20;
+    -fx-text-fill: white;
+    -fx-background-radius: 14 14 2 14;
+}
+
+.ai-bubble-assistant {
+    -fx-background-color: #F1F5F9;
+    -fx-text-fill: #1F2937;
+    -fx-background-radius: 14 14 14 2;
+}
+
+.ai-bubble-error {
+    -fx-background-color: #FEF2F2;
+    -fx-text-fill: #991B1B;
+    -fx-border-color: #FCA5A5;
+    -fx-border-radius: 14 14 14 2;
+    -fx-background-radius: 14 14 14 2;
+}
+
+.ai-bubble-system {
+    -fx-background-color: #FEF9C3;
+    -fx-text-fill: #854D0E;
+    -fx-font-size: 12px;
+}
+
+.ai-bubble-typing {
+    -fx-background-color: #F1F5F9;
+    -fx-background-radius: 14 14 14 2;
+}
+
+.ai-typing-text {
+    -fx-font-size: 12px;
+    -fx-font-style: italic;
+    -fx-text-fill: #6B7280;
+}
+
+.ai-bubble-typing .progress-indicator {
+    -fx-progress-color: #16A34A;
+}
+
+.ai-author {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #166534;
+    -fx-padding: 0 0 0 4;
+}
+
+/* ================= SUGGESTIONS ================= */
+.ai-chip {
+    -fx-background-color: #F0FDF4;
+    -fx-text-fill: #166534;
+    -fx-font-size: 11px;
+    -fx-background-radius: 14;
+    -fx-border-color: #BBF7D0;
+    -fx-border-radius: 14;
+    -fx-padding: 5 12 5 12;
+    -fx-cursor: hand;
+}
+
+.ai-chip:hover {
+    -fx-background-color: #DCFCE7;
+}
+
+.ai-chip:disabled {
+    -fx-opacity: 0.5;
+}
+
+/* ================= SAISIE ================= */
+.ai-input {
+    -fx-font-size: 13px;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-border-color: #D1D5DB;
+}
+
+.ai-input:focused {
+    -fx-border-color: #16A34A;
+}
+
+.ai-counter {
+    -fx-font-size: 10px;
+    -fx-text-fill: #9CA3AF;
+}
+
+.ai-btn-primary {
+    -fx-background-color: #1B5E20;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-background-radius: 8;
+    -fx-padding: 0 18 0 18;
+    -fx-cursor: hand;
+}
+
+.ai-btn-primary:hover {
+    -fx-background-color: #166534;
+}
+
+.ai-btn-primary:disabled {
+    -fx-opacity: 0.45;
+    -fx-cursor: default;
+}
+
+.ai-btn-secondary {
+    -fx-background-color: white;
+    -fx-text-fill: #374151;
+    -fx-font-size: 12px;
+    -fx-background-radius: 8;
+    -fx-border-color: #D1D5DB;
+    -fx-border-radius: 8;
+    -fx-padding: 6 12 6 12;
+    -fx-cursor: hand;
+}
+
+.ai-btn-secondary:hover {
+    -fx-background-color: #F3F4F6;
+}
+
+.ai-btn-secondary:disabled {
+    -fx-opacity: 0.5;
+}
+
+/* ================= INDICATEURS ================= */
+.ai-usage {
+    -fx-font-size: 11px;
+    -fx-text-fill: #6B7280;
+    -fx-background-color: #F3F4F6;
+    -fx-background-radius: 10;
+    -fx-padding: 3 10 3 10;
+}
+
+.ai-usage-warning {
+    -fx-background-color: #FEF3C7;
+    -fx-text-fill: #92400E;
+}
+
+.ai-usage-limit {
+    -fx-background-color: #FEE2E2;
+    -fx-text-fill: #991B1B;
+}
+
+.ai-config-warning {
+    -fx-background-color: #FEF3C7;
+    -fx-text-fill: #92400E;
+    -fx-font-size: 12px;
+    -fx-background-radius: 8;
+    -fx-border-color: #FCD34D;
+    -fx-border-radius: 8;
+    -fx-padding: 10 14 10 14;
+}
+
+/* ================= CONTENU MARKDOWN DES RÉPONSES ================= */
+.ai-md {
+    -fx-fill-width: true;
+}
+
+.ai-md-text {
+    -fx-fill: #1F2937;
+    -fx-font-size: 13px;
+}
+
+.ai-md-bold {
+    -fx-font-weight: bold;
+}
+
+.ai-md-code {
+    -fx-font-family: "Consolas", "Courier New", monospace;
+    -fx-fill: #166534;
+}
+
+.ai-md-heading {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+.ai-md-bullet {
+    -fx-fill: #166534;
+    -fx-font-weight: bold;
+}
+
+.ai-md-item {
+    -fx-padding: 0 0 0 4;
+}
+
+.ai-md-table {
+    -fx-background-color: white;
+    -fx-border-color: #E2E8F0;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+}
+
+.ai-md-cell {
+    -fx-padding: 6 12 6 12;
+    -fx-border-color: #E2E8F0;
+    -fx-border-width: 0 0 1 0;
+    -fx-background-color: white;
+}
+
+.ai-md-cell-alt {
+    -fx-background-color: #F8FAFC;
+}
+
+.ai-md-cell-header {
+    -fx-background-color: #DCFCE7;
+    -fx-background-radius: 6 6 0 0;
+}
+
+.ai-md-cell-header .ai-md-text {
+    -fx-fill: #166534;
+}
