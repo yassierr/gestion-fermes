@@ -37,6 +37,18 @@ public class FarmAIToolRegistry {
                     "id_ferme", Map.of("type", "integer", "description", "ID optionnel d'une ferme"),
                     "annee", Map.of("type", "integer", "description", "Année fiscale (ex: 2026), optionnelle")
                 )
+            ),
+            buildTool(
+                "get_registered_clients_count",
+                "Compte tous les enregistrements de la table client, actifs ou inactifs. Résultat global : les clients ne sont pas associés directement à une ferme.",
+                Map.of()
+            ),
+            buildTool(
+                "get_unique_purchasing_clients_count",
+                "Compte les clients uniques ayant au moins une vente non annulée avec une ligne de vente. Sans id_ferme, le résultat couvre toutes les fermes ; avec id_ferme, il compte les clients ayant acheté dans cette ferme. Les ventes annulées sont exclues.",
+                Map.of(
+                    "id_ferme", Map.of("type", "integer", "description", "ID optionnel d'une ferme ; absent ou null signifie toutes les fermes")
+                )
             )
         );
     }

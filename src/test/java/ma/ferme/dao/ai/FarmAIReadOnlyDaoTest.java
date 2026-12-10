@@ -29,19 +29,26 @@ class FarmAIReadOnlyDaoTest {
     private FarmAIReadOnlyDao dao;
     private int adminId;
     private int clientId;
+    private int clientAnnuleId;
+    private int clientSansAchatId;
     private int fermeA;
     private int fermeB;
+    private int fermeSansVente;
+    private long clientsAvantTest;
+    private long acheteursAvantTest;
 
     @BeforeEach
     void setUp() throws Exception {
         assumeTrue(TestSupport.baseDisponible(), "Base PostgreSQL non disponible : test ignore");
         dao = new FarmAIReadOnlyDao(DatabaseConnection::getConnection);
+        clientsAvantTest = compterClientsEnregistre();
+        acheteursAvantTest = compterAcheteursExistants();
         creerDonneesDeTest();
     }
 
     @AfterEach
     void nettoyer() throws Exception {
-        if (fermeA == 0 && fermeB == 0 && adminId == 0) {
+        if (fermeA == 0 && fermeB == 0 && fermeSansVente == 0 && adminId == 0) {
             return;
         }
 
@@ -59,9 +66,10 @@ class FarmAIReadOnlyDaoTest {
                 executer(conn, "DELETE FROM depense WHERE id_ferme IN (?, ?)", fermeA, fermeB);
                 executer(conn, "DELETE FROM recolte WHERE id_ferme IN (?, ?)", fermeA, fermeB);
                 executer(conn, "DELETE FROM serre WHERE id_ferme IN (?, ?)", fermeA, fermeB);
-                executer(conn, "DELETE FROM client WHERE id = ?", clientId);
+                executer(conn, "DELETE FROM client WHERE id IN (?, ?, ?)",
+                    clientId, clientAnnuleId, clientSansAchatId);
                 executer(conn, "DELETE FROM utilisateur WHERE id = ?", adminId);
-                executer(conn, "DELETE FROM ferme WHERE id IN (?, ?)", fermeA, fermeB);
+                executer(conn, "DELETE FROM ferme WHERE id IN (?, ?, ?)", fermeA, fermeB, fermeSansVente);
                 conn.commit();
             } catch (SQLException e) {
                 conn.rollback();
@@ -158,6 +166,19 @@ class FarmAIReadOnlyDaoTest {
     }
 
     @Test
+    void clientsInscritsIncluentLesInactifsEtRestentGlobaux() throws Exception {
+        assertEquals(clientsAvantTest + 3, dao.countRegisteredClients());
+    }
+
+    @Test
+    void clientsAcheteursSontUniquesEtExcluentLesVentesAnnulees() throws Exception {
+        assertEquals(acheteursAvantTest + 1, dao.countUniquePurchasingClients(null));
+        assertEquals(1, dao.countUniquePurchasingClients(fermeA));
+        assertEquals(1, dao.countUniquePurchasingClients(fermeB));
+        assertEquals(0, dao.countUniquePurchasingClients(fermeSansVente));
+    }
+
+    @Test
     void readOnlyConnectionRejectsWriteOperations() throws Exception {
         try (Connection conn = DatabaseConnection.getConnection()) {
             conn.setAutoCommit(false);
@@ -178,8 +199,14 @@ class FarmAIReadOnlyDaoTest {
             "FarmAI A " + suffix, "Agadir");
         fermeB = inserer("INSERT INTO ferme (nom, localisation) VALUES (?, ?) RETURNING id",
             "FarmAI B " + suffix, "Agadir");
-        clientId = inserer("INSERT INTO client (code, nom, type) "
-            + "VALUES (?, ?, 'GROSSISTE') RETURNING id", "F" + suffix, "FarmAI test");
+        fermeSansVente = inserer("INSERT INTO ferme (nom, localisation) VALUES (?, ?) RETURNING id",
+            "FarmAI no sales " + suffix, "Agadir");
+        clientId = inserer("INSERT INTO client (code, nom, type, actif) "
+            + "VALUES (?, ?, 'GROSSISTE', FALSE) RETURNING id", "F" + suffix, "FarmAI test");
+        clientAnnuleId = inserer("INSERT INTO client (code, nom, type) "
+            + "VALUES (?, ?, 'GROSSISTE') RETURNING id", "C" + suffix, "FarmAI cancelled");
+        clientSansAchatId = inserer("INSERT INTO client (code, nom, type) "
+            + "VALUES (?, ?, 'GROSSISTE') RETURNING id", "N" + suffix, "FarmAI no purchase");
 
         inserer("INSERT INTO serre (nom, surface_m2, id_ferme) VALUES (?, ?, ?)",
             "Serre A1 " + suffix, new BigDecimal("10"), fermeA);
@@ -204,6 +231,8 @@ class FarmAIReadOnlyDaoTest {
 
         int annulee = insererVente("2026-03-12", "ANNULEE", suffix);
         insererLigne(annulee, fermeA, "100", "1");
+        int annuleeSeule = insererVente("2026-03-13", "ANNULEE", suffix, clientAnnuleId);
+        insererLigne(annuleeSeule, fermeA, "1", "1");
 
         int ancienne = insererVente("2025-03-10", "LIVREE", suffix);
         insererLigne(ancienne, fermeA, "10", "10");
@@ -233,14 +262,41 @@ class FarmAIReadOnlyDaoTest {
     }
 
     private int insererVente(String date, String statut, String suffix) throws SQLException {
+        return insererVente(date, statut, suffix, clientId);
+    }
+
+    private int insererVente(String date, String statut, String suffix, int idClient) throws SQLException {
         return inserer("INSERT INTO vente (numero_bon, date_livraison, statut, date_paiement, id_client, id_admin) "
                 + "VALUES (?, ?, ?::statut_vente, ?, ?, ?) RETURNING id",
             "FAI-" + suffix + "-" + date.substring(2, 4) + date.substring(5, 7) + date.substring(8, 10),
             Date.valueOf(LocalDate.parse(date)),
             statut,
             "PAYEE".equals(statut) ? Date.valueOf(LocalDate.parse(date).plusDays(1)) : null,
-            clientId,
+            idClient,
             adminId);
+    }
+
+    private long compterClientsEnregistre() throws SQLException {
+        try (Connection conn = DatabaseConnection.getConnection();
+             Statement stmt = conn.createStatement();
+             var rs = stmt.executeQuery("SELECT COUNT(*) FROM client")) {
+            assertTrue(rs.next());
+            return rs.getLong(1);
+        }
+    }
+
+    private long compterAcheteursExistants() throws SQLException {
+        try (Connection conn = DatabaseConnection.getConnection();
+             Statement stmt = conn.createStatement();
+             var rs = stmt.executeQuery("""
+                 SELECT COUNT(DISTINCT v.id_client)
+                 FROM vente v
+                 JOIN ligne_vente lv ON lv.id_vente = v.id
+                 WHERE v.statut <> 'ANNULEE'
+                 """)) {
+            assertTrue(rs.next());
+            return rs.getLong(1);
+        }
     }
 
     private void insererLigne(int idVente, int idFerme, String quantite, String prix) throws SQLException {

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import ma.ferme.dao.DaoException;
 import ma.ferme.dao.ai.FarmAIReadOnlyDao;
 import ma.ferme.dto.ai.FarmAIStockDTO;
 import ma.ferme.model.enums.RoleUtilisateur;
@@ -67,5 +68,27 @@ class FarmAIReadOnlyServiceTest {
         List<FarmAIStockDTO> result = service.getStockParFerme(1);
         assertEquals(1, result.size());
         assertEquals("Ferme Atlas", result.get(0).nomFerme());
+    }
+
+    @Test
+    void testClientStatisticsRequireAdminBeforeDaoAccess() {
+        connecterAvecRole(RoleUtilisateur.RESPONSABLE);
+        assertThrows(SecurityException.class, service::getNombreClientsInscrits);
+        assertThrows(SecurityException.class, () -> service.getNombreClientsAcheteursUniques(null));
+    }
+
+    @Test
+    void testClientStatisticsPropagateDaoExceptions() {
+        FarmAIReadOnlyDao failingDao = new FarmAIReadOnlyDao(() -> null) {
+            @Override
+            public long countRegisteredClients() {
+                throw new DaoException("database unavailable", new IllegalStateException());
+            }
+        };
+        FarmAIReadOnlyService failingService = new FarmAIReadOnlyService(failingDao);
+        connecterAvecRole(RoleUtilisateur.ADMIN);
+
+        DaoException error = assertThrows(DaoException.class, failingService::getNombreClientsInscrits);
+        assertEquals("database unavailable", error.getMessage());
     }
 }

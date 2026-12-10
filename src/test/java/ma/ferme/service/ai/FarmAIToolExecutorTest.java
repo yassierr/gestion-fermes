@@ -33,6 +33,16 @@ class FarmAIToolExecutorTest {
                     new BigDecimal("90000"), new BigDecimal("30000"), new BigDecimal("20000"), new BigDecimal("40000")
                 ));
             }
+
+            @Override
+            public long getNombreClientsInscrits() {
+                return 12;
+            }
+
+            @Override
+            public long getNombreClientsAcheteursUniques(Integer idFerme) {
+                return idFerme == null ? 7 : 3;
+            }
         };
         executor = new FarmAIToolExecutor(stubService);
     }
@@ -64,5 +74,50 @@ class FarmAIToolExecutorTest {
     void testNullToolCallReturnsErrorJson() {
         String json = executor.execute(null);
         assertTrue(json.contains("error"));
+    }
+
+    @Test
+    void testExecuteClientStatisticsTools() {
+        String registered = executor.execute(
+            new AIToolCall("call_4", "get_registered_clients_count", Map.of())
+        );
+        String globalBuyers = executor.execute(
+            new AIToolCall("call_5", "get_unique_purchasing_clients_count", Map.of())
+        );
+        String farmBuyers = executor.execute(
+            new AIToolCall("call_6", "get_unique_purchasing_clients_count", Map.of("id_ferme", 2))
+        );
+
+        assertEquals("12", registered);
+        assertEquals("7", globalBuyers);
+        assertEquals("3", farmBuyers);
+    }
+
+    @Test
+    void testClientStatisticsToolsAreRegisteredWithFarmSemantics() {
+        String schemas = new FarmAIToolRegistry().getToolSchemas().toString();
+        assertTrue(schemas.contains("get_registered_clients_count"));
+        assertTrue(schemas.contains("get_unique_purchasing_clients_count"));
+        assertTrue(schemas.contains("id_ferme"));
+        assertTrue(schemas.contains("annulées"));
+        assertTrue(schemas.contains("toutes les fermes"));
+    }
+
+    @Test
+    void testClientStatisticsToolReturnsServiceErrorsAsJson() {
+        FarmAIReadOnlyService failingService = new FarmAIReadOnlyService(null) {
+            @Override
+            public long getNombreClientsInscrits() {
+                throw new IllegalStateException("database unavailable");
+            }
+        };
+        FarmAIToolExecutor failingExecutor = new FarmAIToolExecutor(failingService);
+
+        String json = failingExecutor.execute(
+            new AIToolCall("call_7", "get_registered_clients_count", Map.of())
+        );
+
+        assertTrue(json.contains("error"));
+        assertTrue(json.contains("database unavailable"));
     }
 }

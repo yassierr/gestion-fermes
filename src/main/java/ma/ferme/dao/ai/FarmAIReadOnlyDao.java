@@ -38,6 +38,42 @@ public class FarmAIReadOnlyDao {
         conn.setReadOnly(true);
         return conn;
     }
+
+    public long countRegisteredClients() throws DaoException {
+        String sql = "SELECT COUNT(*) FROM client";
+
+        try (Connection conn = openReadOnlyConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            rs.next();
+            return rs.getLong(1);
+        } catch (SQLException e) {
+            throw new DaoException("Erreur lecture nombre de clients IA : " + e.getMessage(), e);
+        }
+    }
+
+    public long countUniquePurchasingClients(Integer idFerme) throws DaoException {
+        String sql = """
+            SELECT COUNT(DISTINCT v.id_client)
+            FROM vente v
+            JOIN ligne_vente lv ON lv.id_vente = v.id
+            WHERE v.statut <> 'ANNULEE'
+                AND (?::integer IS NULL OR lv.id_ferme = ?::integer)
+            """;
+
+        try (Connection conn = openReadOnlyConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setObject(1, idFerme);
+            ps.setObject(2, idFerme);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getLong(1);
+            }
+        } catch (SQLException e) {
+            throw new DaoException("Erreur lecture nombre de clients acheteurs IA : " + e.getMessage(), e);
+        }
+    }
+
     public List<FarmAIStockDTO> findStockByFerme(Integer idFerme) throws DaoException {
         String sql = """
             SELECT f.id AS id_ferme,

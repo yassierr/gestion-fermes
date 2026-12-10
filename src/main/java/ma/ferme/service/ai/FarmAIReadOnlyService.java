@@ -57,4 +57,14 @@ public class FarmAIReadOnlyService {
         int anneeCible = (annee != null && annee > 2000) ? annee : LocalDate.now().getYear();
         return dao.findFinancialSummary(idFerme, anneeCible);
     }
+
+    public long getNombreClientsInscrits() throws DaoException {
+        verifierAccesAdmin();
+        return dao.countRegisteredClients();
+    }
+
+    public long getNombreClientsAcheteursUniques(Integer idFerme) throws DaoException {
+        verifierAccesAdmin();
+        return dao.countUniquePurchasingClients(idFerme);
+    }
 }

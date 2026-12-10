@@ -40,6 +40,9 @@ public class FarmAIToolExecutor {
                 case "get_farms_financial_summary" -> readOnlyService.getBilanFinancier(
                     idFerme, parseInteger(args.get("annee"))
                 );
+                case "get_registered_clients_count" -> readOnlyService.getNombreClientsInscrits();
+                case "get_unique_purchasing_clients_count" ->
+                    readOnlyService.getNombreClientsAcheteursUniques(idFerme);
                 default -> Map.of("error", "Outil non autorisé ou inconnu : " + toolCall.getName());
             };
             return gson.toJson(data);
